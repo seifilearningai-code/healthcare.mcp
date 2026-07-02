@@ -1,9 +1,15 @@
 """Healthcare MCP server: ICD-10-CM, NDC, NPI, and DEA lookup tools.
 
-Run with:
+Run locally over stdio (e.g. for Claude Code's .mcp.json):
     python server.py
+
+Run as a hosted HTTP service (e.g. on Render):
+    MCP_TRANSPORT=streamable-http python server.py
+The PORT env var (set automatically by Render) selects the listen port;
+HOST defaults to 0.0.0.0 whenever MCP_TRANSPORT is not "stdio".
 """
 
+import os
 from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
@@ -13,7 +19,11 @@ import icd10.data as icd10
 import ndc.client as ndc
 import npi.client as npi
 
-mcp = FastMCP("healthcare")
+TRANSPORT = os.environ.get("MCP_TRANSPORT", "stdio")
+HOST = os.environ.get("HOST", "127.0.0.1" if TRANSPORT == "stdio" else "0.0.0.0")
+PORT = int(os.environ.get("PORT", 8000))
+
+mcp = FastMCP("healthcare", host=HOST, port=PORT)
 
 
 # ---- ICD-10-CM ----
@@ -130,4 +140,4 @@ def dea_generate_test(last_name: str) -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport=TRANSPORT)
